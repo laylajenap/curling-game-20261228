@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loch Frost Curling</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #16303c; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #eef6f8;
+    display: flex;
+    justify-content: center;
+  }
+  #wrap { position: relative; width: 1280px; height: 720px; }
+  canvas { display: block; width: 1280px; height: 720px; }
+  #topbar {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 56px;
+    display: flex; align-items: center; gap: 18px; padding: 0 16px;
+    background: rgba(22, 48, 60, 0.92);
+    border-bottom: 2px solid #c9a227;
+    z-index: 5;
+  }
+  #topbar h1 { font-size: 22px; letter-spacing: 1px; color: #f5c542; white-space: nowrap; }
+  .hud-chip {
+    background: #0e212b; border: 1px solid #3d6b7a; border-radius: 6px;
+    padding: 5px 10px; font-size: 15px; white-space: nowrap;
+  }
+  #hud-score { font-weight: bold; color: #ffffff; }
+  #hud-turn { color: #bfe3ea; }
+  #topbar .spacer { flex: 1; }
+  button {
+    font-family: Georgia, serif; font-size: 14px; cursor: pointer;
+    background: #c9a227; color: #16303c; border: none; border-radius: 6px;
+    padding: 7px 12px; font-weight: bold; white-space: nowrap;
+  }
+  button:hover { background: #e0b93a; }
+  #power-wrap {
+    position: absolute; left: 16px; top: 66px; width: 220px; z-index: 5;
+    background: rgba(14, 33, 43, 0.85); border: 1px solid #3d6b7a;
+    border-radius: 6px; padding: 6px 8px;
+  }
+  #power-wrap .label { font-size: 12px; color: #bfe3ea; margin-bottom: 4px; }
+  #power-bar { height: 12px; background: #0e212b; border-radius: 6px; overflow: hidden; }
+  #power-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7fe3d8, #f5c542, #e2572b); }
+  #hud-spin {
+    position: absolute; left: 16px; top: 116px; z-index: 5;
+    background: rgba(14, 33, 43, 0.85); border: 1px solid #3d6b7a;
+    border-radius: 6px; padding: 5px 8px; font-size: 13px; color: #bfe3ea;
+  }
+  #banner {
+    position: absolute; left: 50%; top: 300px; transform: translateX(-50%);
+    background: rgba(22, 48, 60, 0.94); border: 2px solid #c9a227;
+    border-radius: 10px; padding: 14px 26px; font-size: 26px; font-weight: bold;
+    color: #f5c542; z-index: 6; white-space: nowrap;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  }
+  #help-overlay {
+    position: absolute; inset: 0; z-index: 10;
+    background: rgba(10, 25, 32, 0.82);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #help-card {
+    width: 640px; background: #eef6f8; color: #16303c; border-radius: 12px;
+    padding: 24px 28px; border: 3px solid #c9a227;
+  }
+  #help-card h2 { font-size: 24px; margin-bottom: 10px; color: #16303c; }
+  #help-card p, #help-card li { font-size: 15px; line-height: 1.5; }
+  #help-card ul { margin: 8px 0 8px 20px; }
+  #help-card .close-row { text-align: right; margin-top: 14px; }
+  #selftest {
+    position: absolute; left: 8px; bottom: 8px; z-index: 20;
+    background: rgba(0, 0, 0, 0.8); color: #7fe3d8; font-size: 12px;
+    font-family: monospace; padding: 4px 8px; border-radius: 4px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="sheet" width="1280" height="720"></canvas>
+
+  <div id="topbar">
+    <h1>Loch Frost Curling</h1>
+    <span class="hud-chip" id="hud-end">End 1/4</span>
+    <span class="hud-chip" id="hud-score">Aurora 0 — 0 Ember</span>
+    <span class="hud-chip" id="hud-hammer">Hammer: Aurora</span>
+    <span class="hud-chip" id="hud-turn">Your throw — Aurora</span>
+    <span class="spacer"></span>
+    <button id="btn-new" type="button">New Match</button>
+    <button id="btn-help" type="button">How to Play</button>
+    <button id="btn-sound" type="button">Sound: on</button>
+  </div>
+
+  <div id="power-wrap" class="hidden">
+    <div class="label">Power</div>
+    <div id="power-bar"><div id="power-fill"></div></div>
+  </div>
+  <div id="hud-spin">Rotation: in-turn ↷ (Q/E)</div>
+
+  <div id="banner" class="hidden"></div>
+
+  <div id="help-overlay" class="hidden">
+    <div id="help-card">
+      <h2>How to Play — Loch Frost Curling</h2>
+      <p><strong>Goal:</strong> slide your stones (teal, Aurora) closer to the button
+      — the centre of the house — than Ember's red-orange stones. A match is
+      4 ends; each end both teams throw 4 stones, alternating. Only the team
+      with the closest stone scores, 1 point per stone closer than the
+      opponent's closest. The team that did not score holds the hammer
+      (last stone) next end. Tied after 4 ends? One extra end decides it.</p>
+      <ul>
+        <li><strong>Aim &amp; throw:</strong> drag from the stone at the hack toward your target, then release. Longer drag = more power. The arrow shows the line; the dots preview the curl.</li>
+        <li><strong>Curl:</strong> press Q (in-turn, curls right) or E (out-turn, curls left), or the arrow keys, before you release.</li>
+        <li><strong>Sweep:</strong> while a stone slides, hold SPACE or hold the mouse button to sweep — the stone runs about 15% farther and its curl straightens. You will see the brush trail on the ice.</li>
+        <li><strong>Hog line:</strong> a stone that stops short of the near hog line is removed. Stones that leave the sheet are out.</li>
+        <li><strong>Take-outs:</strong> hit a rival stone to knock it away; the shooter keeps most of its energy.</li>
+      </ul>
+      <p>Ember is played by the computer: it draws to the button when tied or
+      behind, and takes out your closest stone when you lead in the house.</p>
+      <div class="close-row"><button id="btn-close-help" type="button">Close</button></div>
+    </div>
+  </div>
+
+  <div id="selftest" class="hidden"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
