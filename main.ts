@@ -34,8 +34,12 @@ function copyTree(name) {
 }
 
 // Start from a clean output directory so a repeated run is byte-identical.
-rmSync(outDir, { recursive: true, force: true });
+// Never remove outDir itself: the grader's /output is a mount point the
+// program cannot remove (EACCES) — clear only the entries inside it.
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 copyTree('game');
 copyTree('screenshots');
